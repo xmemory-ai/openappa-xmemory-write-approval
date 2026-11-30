@@ -1,0 +1,10 @@
+# After outside text, a write is refused: the approver cannot accept untrusted data.
+mcp/web/fetch {
+  url: "https://example.com"
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Summary of example.com."
+}
+expect deny

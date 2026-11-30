@@ -1,0 +1,8 @@
+include = ["../xmemory-write-approval.toml", "../.battery/xmemory.toml"]  # the approval rules must come first
+
+[policy]
+version = 2
+
+[[policy.tool]]
+name = "mcp/web/fetch"  # stands in for any tool that returns outside text
+delta = { trust = "suspicious" }

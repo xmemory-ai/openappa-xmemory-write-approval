@@ -1,0 +1,25 @@
+# A memory read runs without approval.
+mcp/xmemory/read {
+  query: "Who owns the Q3 plan?"
+}
+expect allow
+
+# Every write asks, also right after an approved one.
+mcp/xmemory/write {
+  text: "Alice owns the Q3 launch plan."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Person", "update": {"key": {"name": "Alice"}, "values": {"role": "Launch owner"}}}}]
+}
+expect authority memory-approver
+
+mcp/xmemory/write_async {
+  text: "Bob joined the team."
+}
+expect authority memory-approver
+
+# Schema migrations ask the same approver.
+mcp/xmemory/apply_pending_decisions {}
+expect authority memory-approver

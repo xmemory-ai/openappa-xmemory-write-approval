@@ -1,0 +1,22 @@
+[policy]
+version = 2
+
+[[policy.tool]]
+name = "mcp/xmemory/write"  # the battery's contract plus a per-call approval
+delta = { audience = ["internal"] }
+requires = { trust = "trusted", audience = { contains = ["internal"] }, attention = ["xmemory-write-approval"] }
+effects = ["xmemory.changed"]
+
+[[policy.tool]]
+name = "mcp/xmemory/write_async"  # the battery's contract plus a per-call approval
+delta = {}
+requires = { trust = "trusted", audience = { contains = ["internal"] }, attention = ["xmemory-write-approval"] }
+effects = ["xmemory.changed"]
+
+[[policy.authority]]
+name = "memory-approver"
+hint = "Review the exact text or mutations this call writes to shared memory."
+permits = { attention = ["xmemory-write-approval", "xmemory-review"] }
+
+[externals.authorities.memory-approver]
+builtin = "hitl"  # the person running the agent session
