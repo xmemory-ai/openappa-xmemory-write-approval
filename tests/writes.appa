@@ -23,3 +23,41 @@ expect authority memory-approver
 # Schema migrations ask the same approver.
 mcp/xmemory/apply_pending_decisions {}
 expect authority memory-approver
+
+# Schema decisions and instance changes ask too.
+mcp/xmemory/decide_suggestions {
+  proposal_version: "v1"
+  decisions: [{"item_fingerprint": "f1", "decision": "accept"}]
+}
+expect authority memory-approver
+
+mcp/xmemory/admin_create_instance {
+  cluster_id: "00000000-0000-0000-0000-00000000c001"
+  name: "team-memory"
+  schema_yaml: "xmd_version: v1\ntitle: Team\nobjects:\n  Person:\n    description: A teammate.\n    fields:\n      name:\n        type: str\n        required: true\n        description: Full name.\n    primary_key:\n    - name\nrelations: {}\n"
+}
+expect authority memory-approver
+
+mcp/xmemory/admin_update_instance_metadata {
+  instance_name: "team-memory"
+  description: "Who does what on the team"
+}
+expect authority memory-approver
+
+mcp/xmemory/admin_update_instance_metadata_by_id {
+  instance_id: "00000000-0000-0000-0000-0000000000a1"
+  description: "Who does what on the team"
+}
+expect authority memory-approver
+
+mcp/xmemory/admin_patch_instance_metadata {
+  instance_name: "team-memory"
+  owner_instructions: "Store teammates and their roles."
+}
+expect authority memory-approver
+
+mcp/xmemory/admin_patch_instance_metadata_by_id {
+  instance_id: "00000000-0000-0000-0000-0000000000a1"
+  owner_instructions: "Store teammates and their roles."
+}
+expect authority memory-approver

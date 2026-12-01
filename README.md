@@ -7,10 +7,13 @@ nothing else in it.
 
 ## What it does
 
-- `write` and `write_async` keep the battery's rules (trusted input, readable by `internal`) and also need the
-  `xmemory-write-approval` mark, so each call waits for approval. One approval covers one call.
-- `memory-approver` approves that mark and the battery's `xmemory-review` mark, so schema migrations and instance
-  deletions go to the same person.
+- Every tool that changes memory, schema decisions or instances needs the `xmemory-write-approval` mark, so each
+  call waits for approval. One approval covers one call. The tools are `write`, `write_async`, `decide_suggestions`,
+  `admin_create_instance`, and the four `admin_update_instance_metadata*` and `admin_patch_instance_metadata*` tools
+  (metadata includes the owner instructions every connected agent receives). Each keeps the battery's rules:
+  trusted input, readable by `internal`.
+- `memory-approver` approves that mark and the battery's `xmemory-review` mark, so schema migrations, instance
+  deletions, membership edits and new API keys go to the same person.
 - After the agent has read outside text, a write is refused. To let a person approve those writes too, add
   `trust_below = "trusted"` to the approver's `permits`.
 - `builtin = "hitl"` asks the person running the agent session.
@@ -93,14 +96,20 @@ again.
 
 ## Cover more tools
 
-To ask for approval on more tools, such as `decide_suggestions` or the `admin_*_instance_metadata*` tools, copy
-their rules from the battery into `xmemory-write-approval.toml` and add `attention = ["xmemory-write-approval"]` to
-`requires`. Add a call for each one to `tests/writes.appa`.
+To ask for approval on another tool, copy its rule from the battery into `xmemory-write-approval.toml`, add
+`attention = ["xmemory-write-approval"]` to `requires`, and add a call for it to `tests/writes.appa`.
 
 ## Limits
 
+- Only sessions that OpenAPPA protects are checked. With Claude Code, that is a session started with `clappa`; a plain
+  `claude` session runs every tool without these rules.
 - Only an agent's calls to the xmemory MCP tools pass through OpenAPPA. Writes through the REST API, the SDKs or
-  `xmemcli` do not, so keep xmemory API keys and those clients out of the agent's environment.
+  `xmemcli`, also from the agent's shell, do not, so keep xmemory API keys and those clients out of the agent's
+  environment.
+- Only servers bound to the battery get these rules. Bind every xmemory server you connect with
+  `appa battery install xmemory --server <name>`; an unbound server's tools fall to OpenAPPA's general classifier.
+- `review_suggestions` can merge duplicate feedback rows without approval; it changes no schema and no records.
+- After the agent has read outside text, or created an API key, a write is refused instead of asked.
 - The rules copy the battery's contract for these tools. When the battery changes it, update this file; the tests
   catch the difference.
 

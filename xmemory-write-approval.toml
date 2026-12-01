@@ -2,20 +2,56 @@
 version = 2
 
 [[policy.tool]]
-name = "mcp/xmemory/write"  # the battery's contract plus a per-call approval
+name = "mcp/xmemory/write"  # memory write
 delta = { audience = ["internal"] }
 requires = { trust = "trusted", audience = { contains = ["internal"] }, attention = ["xmemory-write-approval"] }
 effects = ["xmemory.changed"]
 
 [[policy.tool]]
-name = "mcp/xmemory/write_async"  # the battery's contract plus a per-call approval
+name = "mcp/xmemory/write_async"  # memory write; the result is a queue id
 delta = {}
 requires = { trust = "trusted", audience = { contains = ["internal"] }, attention = ["xmemory-write-approval"] }
 effects = ["xmemory.changed"]
 
+[[policy.tool]]
+name = "mcp/xmemory/decide_suggestions"  # records schema decisions
+delta = { audience = ["internal"] }
+requires = { trust = "trusted", audience = { contains = ["internal"] }, attention = ["xmemory-write-approval"] }
+effects = ["xmemory.changed"]
+
+[[policy.tool]]
+name = "mcp/xmemory/admin_create_instance"  # new instance and its schema
+delta = { audience = ["internal"] }
+requires = { trust = "trusted", audience = { contains = ["internal"] }, attention = ["xmemory-write-approval"] }
+effects = ["xmemory.admin"]
+
+[[policy.tool]]
+name = "mcp/xmemory/admin_update_instance_metadata"  # metadata includes owner instructions
+delta = { audience = ["internal"] }
+requires = { trust = "trusted", audience = { contains = ["internal"] }, attention = ["xmemory-write-approval"] }
+effects = ["xmemory.admin"]
+
+[[policy.tool]]
+name = "mcp/xmemory/admin_update_instance_metadata_by_id"  # metadata includes owner instructions
+delta = { audience = ["internal"] }
+requires = { trust = "trusted", audience = { contains = ["internal"] }, attention = ["xmemory-write-approval"] }
+effects = ["xmemory.admin"]
+
+[[policy.tool]]
+name = "mcp/xmemory/admin_patch_instance_metadata"  # metadata includes owner instructions
+delta = { audience = ["internal"] }
+requires = { trust = "trusted", audience = { contains = ["internal"] }, attention = ["xmemory-write-approval"] }
+effects = ["xmemory.admin"]
+
+[[policy.tool]]
+name = "mcp/xmemory/admin_patch_instance_metadata_by_id"  # metadata includes owner instructions
+delta = { audience = ["internal"] }
+requires = { trust = "trusted", audience = { contains = ["internal"] }, attention = ["xmemory-write-approval"] }
+effects = ["xmemory.admin"]
+
 [[policy.authority]]
 name = "memory-approver"
-hint = "Review the exact text or mutations this call writes to shared memory."
+hint = "Review the exact change this call makes to xmemory: the text, mutations, schema decisions or instance metadata it writes."
 permits = { attention = ["xmemory-write-approval", "xmemory-review"] }
 
 [externals.authorities.memory-approver]
