@@ -19,7 +19,7 @@ NOT_PHONE = re.compile(  # ids and dates
     re.IGNORECASE,
 )
 PERSONAL = re.compile(
-    r"[\w.+-]+@[\w-]+\.\w+|\+?\d[\d ()-]{8,}\d"
+    r"(?<![\w.+-])[\w.+-]+@[\w-]+\.\w+|\+?\d[\d ()-]{8,}\d"  # the lookbehind keeps a long word from being scanned from every position
     r"|\b(?:salary|salaries|home address|date of birth|diagnos\w+|sick leave|passport)\b",
     re.IGNORECASE,
 )
