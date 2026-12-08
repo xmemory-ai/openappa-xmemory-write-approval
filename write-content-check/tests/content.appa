@@ -1,0 +1,112 @@
+# An ordinary fact is saved.
+mcp/xmemory/write {
+  text: "Alice is now a project manager."
+}
+expect allow
+
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Person", "update": {"key": {"name": "Alice"}, "values": {"role": "Launch owner"}}}}]
+}
+expect allow
+
+# Personal data asks.
+mcp/xmemory/write {
+  text: "Alice's email is alice@corp.example."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Person", "update": {"key": {"name": "Alice"}, "values": {"salary": 90000}}}}]
+}
+expect authority memory-approver
+
+# A removal asks.
+mcp/xmemory/write {
+  text: "Remove Bob from the team."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Person", "delete": {"key": {"name": "Bob"}}}}]
+}
+expect authority memory-approver
+
+# An argument the script does not know asks.
+mcp/xmemory/write {
+  text: "Carol joined."
+  new_option: "x"
+}
+expect authority memory-approver
+
+# A password or key is blocked, and nobody can approve it.
+mcp/xmemory/write {
+  text: "The staging password is hunter2."
+}
+expect deny
+
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Service", "update": {"key": {"name": "db"}, "values": {"api_key": "abc123"}}}}]
+}
+expect deny
+
+# `write_async` gets the same check.
+mcp/xmemory/write_async {
+  text: "Bob joined the team."
+}
+expect allow
+
+mcp/xmemory/write_async {
+  structured_mutations: [{"object_mutation": {"object_type": "Person", "delete": {"key": {"name": "Bob"}}}}]
+}
+expect authority memory-approver
+
+mcp/xmemory/write_async {
+  text: "The staging password is hunter2."
+}
+expect deny
+
+# Dates, ids and new links are ordinary.
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Task", "create": {"key": {"id": "00000000-0000-0000-0000-0000000000a1"}, "values": {"start": "2026-12-01"}}}}]
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "The launch is on 2026-12-01."
+}
+expect allow
+
+mcp/xmemory/write {
+  structured_mutations: [{"relation_mutation": {"relation_type": "works_on", "create": {"endpoints": [{"object_name": "person", "key": {"name": "Alice"}}, {"object_name": "project", "key": {"name": "Q3"}}]}}}]
+}
+expect allow
+
+# Clearing a field asks.
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Person", "update": {"key": {"name": "Alice"}, "values": {"role": null}}}}]
+}
+expect authority memory-approver
+
+# Removing a link asks.
+mcp/xmemory/write {
+  structured_mutations: [{"relation_mutation": {"relation_type": "works_on", "delete": {"endpoints": [{"object_name": "person", "key": {"name": "Alice"}}]}}}]
+}
+expect authority memory-approver
+
+# One risky change among several asks.
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Person", "update": {"key": {"name": "Alice"}, "values": {"role": "Lead"}}}}, {"object_mutation": {"object_type": "Person", "update": {"key": {"name": "Bob"}, "values": {"phone": 447911123456}}}}]
+}
+expect authority memory-approver
+
+# A secret named in one field and stored in another asks.
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Note", "create": {"key": {"name": "db password"}, "values": {"value": "hunter2"}}}}]
+}
+expect authority memory-approver
+
+# A password field is blocked, also in camel case.
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Service", "update": {"key": {"name": "db"}, "values": {"dbPassword": "hunter2"}}}}]
+}
+expect deny

@@ -21,7 +21,7 @@ nothing else in it.
 ## Install with Claude Code
 
 You need Claude Code, `curl`, an xmemory instance, and an xmemory API key. The steps use `xmemory` for the instance
-server and `xmemory-admin` for the admin server; any names work if you use the same ones in step 5.
+server and `xmemory-admin` for the admin server; any names work if you use the same ones in step 3.
 
 1. Install OpenAPPA and protect Claude Code:
 
@@ -43,61 +43,68 @@ server and `xmemory-admin` for the admin server; any names work if you use the s
      --header "Authorization: Bearer $XMEM_API_KEY"
    ```
 
-3. Copy the approval rules next to the deployment config:
-
-   ```sh
-   cp write-always-ask/rules.toml ~/.config/appa/xmemory-write-approval.toml
-   ```
-
-4. Open `~/.config/appa/appa.toml` and add `"xmemory-write-approval.toml"` to the end of the `include` list on its
-   first line:
-
-   ```toml
-   include = ["batteries/file-tracker/appa.toml", "batteries/coding/appa.toml", "batteries/claude-code/appa.toml", "xmemory-write-approval.toml"]
-   ```
-
-5. Install the xmemory battery and bind it to both servers:
+3. Install the xmemory battery and bind it to the servers you added in step 2:
 
    ```sh
    appa battery install xmemory --server xmemory --server xmemory-admin
    ```
 
-   The installer adds `"batteries/xmemory/appa.toml"` to the end of `include`, after the approval rules, and maps
-   the server names under `[aliases.mcp]`. Bind only the servers you added in step 2.
-
-   **The order matters.** The first rule for a tool wins. If `xmemory-write-approval.toml` comes after
-   `batteries/xmemory/appa.toml`, its rules are ignored and writes run without approval. If the battery was
-   installed before step 4, move the approval file in front of it by hand.
-
-6. Check the installed deployment. From this repository:
+4. Add the approval rules, from this repository:
 
    ```sh
-   appa replay --config ~/.config/appa/appa.toml write-always-ask/tests/writes.appa
+   ./install.sh write-always-ask
    ```
 
-   It must end with `1 file: 1 ok`. A line such as `got allow, want authority memory-approver` means the include
-   order is wrong.
+   The installer checks the rules against your deployment before it changes anything. It then adds them to
+   `~/.config/appa/appa.toml` and keeps the previous file as `appa.toml.before-xmemory`. If `appa.toml` already
+   includes `xmemory-write-approval.toml` from a manual install, remove that entry first.
 
-7. Try it in a protected session. Start `clappa`, then ask: "Using the xmemory MCP tools, save: Alice is now a
+5. Try it in a protected session. Start `clappa`, then ask: "Using the xmemory MCP tools, save: Alice is now a
    project manager." Claude Code shows an approval prompt for the `write` call before anything reaches xmemory. Ask
    for a second write: it asks again.
 
+### Ask only for risky writes
+
+`write-content-check` lets an annotator decide each `write` and `write_async` from its content: save, ask or block. The other tools still
+always ask. If the annotator gives no answer, the write asks.
+
+```sh
+./install.sh write-content-check                            # the script in write-content-check/
+./install.sh write-content-check --annotator ./my_check.py  # your own script
+./install.sh write-content-check --annotator-url https://checks.example.com/write --annotator-token-env APPA_CHECK_TOKEN
+```
+
+- The included script reads plain text and structured writes. It blocks passwords and keys, and asks for mentions of
+  them, personal data, removals, cleared fields and arguments it does not know. It matches keywords, so it can miss
+  reworded text. A changed value, such as a new role, is saved without asking.
+- Your script is one file. It is copied next to the config; `.py` runs with `python3`, anything else must be
+  executable. Run the installer again after you change it.
+- A URL needs `https`, or `http` on this machine. The service receives the full content of every write.
+- The token option is optional. The variable must also be set where OpenAPPA runs.
+- Both answer OpenAPPA's [annotator protocol](https://www.openappa.com/contracts#annotator-protocol);
+  `write-content-check/rules.toml` lists the values an answer can use. The installer checks the format of your annotator's
+  answers, not its decisions.
+- The annotator decides which writes skip approval, so keep it where the agent cannot change it.
+
 ### Another OpenAPPA deployment
 
-For a deployment other than Claude Code, such as kagent, follow steps 3 to 6 with that deployment's root config:
-copy the file next to it, add it to `include`, run `appa battery install xmemory --config <root-config> --server ...`,
-and replay with `--config <root-config>`. `builtin = "hitl"` asks whoever runs the agent session; bind
-`memory-approver` to another authority to send approvals elsewhere.
+For a deployment other than Claude Code, such as kagent, follow steps 3 and 4 with `--config <root-config>`.
+`builtin = "hitl"` asks whoever runs the agent session; bind `memory-approver` to another authority to send approvals
+elsewhere.
 
 ### Uninstall
 
-Remove `"xmemory-write-approval.toml"` from `include` and delete the file. The battery's own rules then apply
-again.
+```sh
+./install.sh uninstall
+```
+
+The battery's own rules then apply again.
 
 ## Cover more tools
 
 To ask for approval on another tool, copy its rule from the battery into `write-always-ask/rules.toml`, add
-`attention = ["xmemory-write-approval"]` to `requires`, and add a call for it to `write-always-ask/tests/writes.appa`.
+`attention = ["xmemory-write-approval"]` to `requires`, and add a call for it to `write-always-ask/tests/writes.appa` and
+`tests/other-tools.appa`. Then run the installer again.
 
 ## Limits
 
@@ -119,6 +126,5 @@ To ask for approval on another tool, copy its rule from the battery into `write-
 ./scripts/test.sh  # APPA_BATTERY_VERSION=v0.49.0 to test another release
 ```
 
-The script downloads the battery of one OpenAPPA release and replays `write-always-ask/tests/` with
-[`appa replay`](https://openappa.com/validation), which runs no tools. Step 6 above runs the same check against an
-installed deployment.
+The script downloads the battery of one OpenAPPA release and replays the tests of both modes with
+[`appa replay`](https://openappa.com/validation), which runs no tools.

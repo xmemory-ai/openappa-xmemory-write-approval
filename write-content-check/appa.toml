@@ -1,0 +1,11 @@
+include = ["rules.toml", "../write-always-ask/rules.toml", "../.battery/xmemory.toml"]  # the content rules must come first
+
+[policy]
+version = 2
+
+[[policy.tool]]
+name = "mcp/web/fetch"  # stands in for any tool that returns outside text
+delta = { trust = "suspicious" }
+
+[externals.annotators.xmemory-write-content]
+command = ["python3", "check_write.py"]

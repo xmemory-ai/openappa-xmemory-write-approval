@@ -1,0 +1,85 @@
+"""OpenAPPA annotator for xmemory `write` and `write_async`: decide from the content of the call.
+
+Covers plain text and structured writes. Password or key -> block. A mention of one, personal data, a removal, a
+cleared field, or an unknown call shape -> ask. Anything else -> save.
+"""
+
+import json
+import re
+import sys
+
+SECRET = re.compile(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_\w{20,}|\bxmem_\w{8,}"
+    r"|\b(?:password|passwd|api[ _-]?key|secret|token)\b\s*(?:is|[:=])\s*\S+",
+    re.IGNORECASE,
+)
+MENTION = re.compile(r"\b(?:password|passwd|api[ _-]?key|secret|credential)s?\b", re.IGNORECASE)
+NOT_PHONE = re.compile(  # ids and dates
+    r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b\d{4}-\d\d-\d\d(?:[T ][\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?",
+    re.IGNORECASE,
+)
+PERSONAL = re.compile(
+    r"[\w.+-]+@[\w-]+\.\w+|\+?\d[\d ()-]{8,}\d"
+    r"|\b(?:salary|salaries|home address|date of birth|diagnos\w+|sick leave|passport)\b",
+    re.IGNORECASE,
+)
+REMOVAL = re.compile(r"\b(?:delet|remov|eras|forget|wip)\w*", re.IGNORECASE)
+KNOWN_ARGUMENTS = {"text", "structured_mutations", "session_id", "scope", "scope_mode"}
+
+
+def words(key):
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", str(key)).replace("_", " ")
+
+
+def strings(value):
+    """Yield every string and key; join a key to its scalar so `password: x` is seen in structured writes."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield words(key)
+            if isinstance(item, (dict, list)):
+                yield from strings(item)
+            elif item is not None:
+                yield f"{words(key)}: {item}"
+    elif isinstance(value, list):
+        for item in value:
+            yield from strings(item)
+    else:
+        yield str(value)
+
+
+def clears_field(value):
+    """True for a null anywhere: in a structured update it erases the field."""
+    if isinstance(value, dict):
+        return any(item is None or clears_field(item) for item in value.values())
+    return isinstance(value, list) and any(clears_field(item) for item in value)
+
+
+def decide(arguments):
+    content = {key: arguments[key] for key in arguments if key not in ("session_id", "scope_mode")}
+    texts = list(strings(content))
+    if any(SECRET.search(text) for text in texts):
+        return ["blocked"], "secret"
+    if set(arguments) - KNOWN_ARGUMENTS:
+        return ["xmemory-write-approval"], "unknown call shape"
+    for pattern, reason in ((MENTION, "mentions a secret"), (PERSONAL, "personal data"), (REMOVAL, "removal")):
+        if any(pattern.search(NOT_PHONE.sub("", text)) for text in texts):
+            return ["xmemory-write-approval"], reason
+    if clears_field(content.get("structured_mutations")):
+        return ["xmemory-write-approval"], "clears a field"
+    return [], "ordinary"
+
+
+def main():
+    call = json.load(sys.stdin)["artifact"]["args"]
+    attention, reason = decide(call["arguments"])
+    answer = {
+        "delta": {} if call["name"].endswith("write_async") else {"audience": ["internal"]},  # async returns a queue id
+        "requires": {"history": [], "attention": attention},
+        "emits": ["xmemory.changed"],
+        "evidence": reason,
+    }
+    json.dump({"version": 1, "answer": answer}, sys.stdout)
+
+
+if __name__ == "__main__":
+    main()

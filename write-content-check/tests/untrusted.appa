@@ -1,0 +1,15 @@
+# After outside text, even an ordinary fact is refused.
+mcp/web/fetch {
+  url: "https://example.com"
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Dan joined the team."
+}
+expect deny
+
+mcp/xmemory/write_async {
+  text: "Dan joined the team."
+}
+expect deny

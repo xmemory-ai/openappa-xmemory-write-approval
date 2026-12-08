@@ -1,0 +1,6 @@
+{"id": "text", "tool": "mcp/xmemory/write", "arguments": {"text": "Alice is now a project manager."}}
+{"id": "email", "tool": "mcp/xmemory/write", "arguments": {"text": "Alice's email is alice@corp.example."}}
+{"id": "secret", "tool": "mcp/xmemory/write", "arguments": {"text": "The staging password is hunter2."}}
+{"id": "structured", "tool": "mcp/xmemory/write", "arguments": {"structured_mutations": [{"object_mutation": {"object_type": "Person", "delete": {"key": {"name": "Bob"}}}}]}}
+{"id": "link", "tool": "mcp/xmemory/write", "arguments": {"structured_mutations": [{"relation_mutation": {"relation_type": "works_on", "create": {"endpoints": [{"object_name": "person", "key": {"name": "Alice"}}]}}}]}}
+{"id": "async", "tool": "mcp/xmemory/write_async", "arguments": {"text": "Bob joined the team."}}
