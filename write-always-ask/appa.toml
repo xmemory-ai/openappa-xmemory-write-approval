@@ -1,4 +1,4 @@
-include = ["../xmemory-write-approval.toml", "../.battery/xmemory.toml"]  # the approval rules must come first
+include = ["rules.toml", "../.battery/xmemory.toml"]  # the approval rules must come first
 
 [policy]
 version = 2

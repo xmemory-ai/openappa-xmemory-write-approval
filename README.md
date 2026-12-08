@@ -46,7 +46,7 @@ server and `xmemory-admin` for the admin server; any names work if you use the s
 3. Copy the approval rules next to the deployment config:
 
    ```sh
-   cp xmemory-write-approval.toml ~/.config/appa/
+   cp write-always-ask/rules.toml ~/.config/appa/xmemory-write-approval.toml
    ```
 
 4. Open `~/.config/appa/appa.toml` and add `"xmemory-write-approval.toml"` to the end of the `include` list on its
@@ -72,7 +72,7 @@ server and `xmemory-admin` for the admin server; any names work if you use the s
 6. Check the installed deployment. From this repository:
 
    ```sh
-   appa replay --config ~/.config/appa/appa.toml tests/writes.appa
+   appa replay --config ~/.config/appa/appa.toml write-always-ask/tests/writes.appa
    ```
 
    It must end with `1 file: 1 ok`. A line such as `got allow, want authority memory-approver` means the include
@@ -96,8 +96,8 @@ again.
 
 ## Cover more tools
 
-To ask for approval on another tool, copy its rule from the battery into `xmemory-write-approval.toml`, add
-`attention = ["xmemory-write-approval"]` to `requires`, and add a call for it to `tests/writes.appa`.
+To ask for approval on another tool, copy its rule from the battery into `write-always-ask/rules.toml`, add
+`attention = ["xmemory-write-approval"]` to `requires`, and add a call for it to `write-always-ask/tests/writes.appa`.
 
 ## Limits
 
@@ -119,6 +119,6 @@ To ask for approval on another tool, copy its rule from the battery into `xmemor
 ./scripts/test.sh  # APPA_BATTERY_VERSION=v0.49.0 to test another release
 ```
 
-The script downloads the battery of one OpenAPPA release and replays `tests/` with
+The script downloads the battery of one OpenAPPA release and replays `write-always-ask/tests/` with
 [`appa replay`](https://openappa.com/validation), which runs no tools. Step 6 above runs the same check against an
 installed deployment.
