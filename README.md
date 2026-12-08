@@ -75,7 +75,8 @@ An annotator decides each `write` and `write_async` from its content: save, ask 
 
 - The included script reads plain text and structured writes. It blocks passwords and keys, and asks for mentions of them, personal data, removals, cleared fields and arguments it does not know. It matches keywords, so it can miss reworded text. A changed value, such as a new role, is saved without asking.
 - Your script is one file. It is copied next to the config; `.py` runs with `python3`, anything else must be executable. Run the installer again after you change it.
-- A URL needs `https`, or `http` on this machine. The service receives the full content of every write. The token option is optional; the variable must also be set where OpenAPPA runs.
+- Prefer a script: the check then sits next to the policy, where it can be read and tested with it. A service suits a policy that changes more often than you can ship a new config to every machine. It receives the full content of every write, and while it is down, writes ask the person.
+- A URL needs `https`, or `http` on this machine. The token option is optional; the variable must also be set where OpenAPPA runs.
 - Both answer OpenAPPA's [annotator protocol](https://www.openappa.com/contracts#annotator-protocol); `write-content-check/rules.toml` lists the values an answer can use. The installer checks the format of your annotator's answers, not its decisions.
 - The annotator decides which writes skip approval, so keep it where the agent cannot change it.
 
