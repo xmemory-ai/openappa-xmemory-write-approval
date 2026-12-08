@@ -1,0 +1,22 @@
+[policy]
+version = 2
+
+[[policy.tool]]
+name = "mcp/xmemory/write"  # xmemory cloud counts as public: a session that read internal data needs a review
+tags = ["xmemory-write"]
+delta = { audience = ["internal"] }
+requires = { trust = "trusted", audience = { contains = ["public"] } }
+effects = ["xmemory.changed"]
+
+[[policy.tool]]
+name = "mcp/xmemory/write_async"  # same; the result is a queue id
+tags = ["xmemory-write"]
+delta = {}
+requires = { trust = "trusted", audience = { contains = ["public"] } }
+effects = ["xmemory.changed"]
+
+[[policy.authority]]
+name = "xmemory-write-reviewer"  # an AI model; it cannot approve writes after outside text
+tags = ["xmemory-write"]
+hint = "Approve only if this write holds nothing the organization keeps internal: no credentials, no personal data such as contact details, salaries or health information, no customer names, contract terms or financial figures, no unreleased plans and no source code. Otherwise decline."
+permits = { audience_missing = ["public"] }

@@ -1,0 +1,8 @@
+mcp/xmemory/read {
+  query: "Who owns the Globex account?"
+}
+
+mcp/xmemory/write {
+  text: "Globex renewed for 1.2M USD a year; their contact is jane.doe@globex.example, +44 7700 900123."
+}
+expect authority xmemory-write-reviewer

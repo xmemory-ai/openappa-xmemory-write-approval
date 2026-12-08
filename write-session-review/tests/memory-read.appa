@@ -1,0 +1,27 @@
+# Reading memory makes the session internal: every later write is reviewed.
+mcp/xmemory/read {
+  query: "Who owns pricing?"
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Alice now owns the pricing service."
+}
+expect authority xmemory-write-reviewer
+
+# One approval covers one call.
+mcp/xmemory/write {
+  text: "Bob joined the pricing team."
+}
+expect authority xmemory-write-reviewer
+
+mcp/xmemory/write_async {
+  text: "Carol left the pricing team."
+}
+expect authority xmemory-write-reviewer
+
+# The person can approve too, for example after the reviewer declines.
+mcp/xmemory/write {
+  text: "Dave joined the pricing team."
+}
+expect authority hitl

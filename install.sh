@@ -4,18 +4,23 @@ set -eu
 
 usage() {
   cat <<'USAGE'
-Usage: ./install.sh write-always-ask                  [--config <file>]
-       ./install.sh write-content-check [annotator]   [--config <file>]
-       ./install.sh uninstall                         [--config <file>]
+Usage: ./install.sh write-always-ask                       [--config <file>]
+       ./install.sh write-content-check [annotator]        [--config <file>]
+       ./install.sh write-session-review [--rules <file>]  [--config <file>]
+       ./install.sh uninstall                              [--config <file>]
 
-  write-always-ask      a person approves every write
-  write-content-check   an annotator decides each write: save, ask or block; other changes always ask
+  write-always-ask       a person approves every write
+  write-content-check    an annotator decides each write: save, ask or block; other changes always ask
+  write-session-review   writes from sessions that read internal data go to an AI reviewer or a person;
+                         other changes always ask
 
 Annotator (at most one; default: write-content-check/check_write.py):
   --annotator <file>             your script; copied next to the config
   --annotator-url <url>          your web service; https, or http on this machine
   --annotator-token-env <name>   variable holding the service's bearer token; starts with APPA_
 
+  --rules <file>                 the AI reviewer's instructions as plain text, at most 512 characters;
+                                 default: the hint in write-session-review/rules.toml
   --config <file>                default: ~/.config/appa/appa.toml
 USAGE
 }
@@ -23,28 +28,37 @@ die() { echo "install.sh: $*" >&2; exit 1; }
 
 repo=$(cd "$(dirname "$0")" && pwd)
 config=$HOME/.config/appa/appa.toml
-mode= script= custom= url= token_env=
+mode= script= custom= url= token_env= rules= hint=
 
 case ${1-} in
-  write-always-ask | write-content-check | uninstall) mode=$1; shift ;;
+  write-always-ask | write-content-check | write-session-review | uninstall) mode=$1; shift ;;
   -h | --help) usage; exit 0 ;;
   *) usage >&2; exit 2 ;;
 esac
 while [ $# -gt 0 ]; do
   case $1 in
-    --annotator | --annotator-url | --annotator-token-env | --config) [ -n "${2-}" ] || die "$1 needs a value" ;;
+    --annotator | --annotator-url | --annotator-token-env | --rules | --config) [ -n "${2-}" ] || die "$1 needs a value" ;;
     *) usage >&2; exit 2 ;;
   esac
   case $1 in
     --annotator) script=$2 ;;
     --annotator-url) url=$2 ;;
     --annotator-token-env) token_env=$2 ;;
+    --rules) rules=$2 ;;
     --config) config=$2 ;;
   esac
   shift 2
 done
 
 [ "$mode" = write-content-check ] || [ -z "$script$url$token_env" ] || die "annotator options work only with write-content-check"
+[ "$mode" = write-session-review ] || [ -z "$rules" ] || die "--rules works only with write-session-review"
+if [ -n "$rules" ]; then
+  [ -f "$rules" ] || die "no such file: $rules"
+  hint=$(tr -s ' \t\r\n' '    ' <"$rules" | sed 's/^ //; s/ $//')
+  [ -n "$hint" ] || die "$rules is empty"
+  [ "$(printf '%s' "$hint" | wc -m)" -le 512 ] || die "$rules is longer than 512 characters, the most OpenAPPA accepts"
+  hint=$(printf '%s' "$hint" | sed 's/\\/\\\\/g; s/"/\\"/g')
+fi
 [ -z "$script" ] || [ -z "$url" ] || die "use --annotator or --annotator-url, not both"
 [ -z "$token_env" ] || [ -n "$url" ] || die "--annotator-token-env needs --annotator-url"
 case $url in
@@ -113,6 +127,13 @@ if [ "$mode" != uninstall ]; then
     printf '\n%s\n' "$begin"
     if [ "$mode" = write-always-ask ]; then
       sed 1,3d "$repo/write-always-ask/rules.toml"
+    elif [ "$mode" = write-session-review ]; then
+      sed 1,3d "$repo/write-session-review/rules.toml" |
+        HINT=$hint awk 'ENVIRON["HINT"] != "" && /^hint = / { print "hint = \"" ENVIRON["HINT"] "\""; next } { print }'
+      echo
+      awk 'BEGIN { RS = ""; ORS = "\n\n" } NR > 1 && !/name = "mcp\/xmemory\/write(_async)?"/' "$repo/write-always-ask/rules.toml"
+      echo "[externals.authorities.xmemory-write-reviewer]"
+      echo 'builtin = "claude-code"  # or "llm" with an [externals.llm] section'
     else
       sed 1,3d "$repo/write-content-check/rules.toml"
       echo
@@ -135,6 +156,8 @@ if [ "$mode" != uninstall ]; then
 
   if [ "$mode" = write-always-ask ]; then
     appa replay --config "$new" "$repo/write-always-ask/tests/writes.appa" || die "the checks failed; nothing was installed"
+  elif [ "$mode" = write-session-review ]; then
+    appa replay --config "$new" "$repo/write-session-review/check.appa" "$repo/tests/other-tools.appa" || die "the checks failed; nothing was installed"
   else
     answers=$(appa runtime annotate --config "$new" <"$repo/write-content-check/samples.jsonl") || die "the annotator check failed; nothing was installed"
     total=$(grep -c . "$repo/write-content-check/samples.jsonl")

@@ -1,0 +1,10 @@
+# Any internal source counts, not only memory.
+mcp/docs/read {
+  path: "pricing/roadmap.md"
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Alice now owns the pricing service."
+}
+expect authority xmemory-write-reviewer

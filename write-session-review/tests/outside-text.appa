@@ -1,0 +1,10 @@
+# After outside text the reviewer cannot approve: only the person can.
+mcp/web/fetch {
+  url: "https://example.com"
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Alice now owns the pricing service."
+}
+expect authority hitl

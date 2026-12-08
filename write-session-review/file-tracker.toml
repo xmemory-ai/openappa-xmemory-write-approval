@@ -1,0 +1,3 @@
+[[path]]
+pattern = "/home/*/src/acme/*"  # every file under the company's checkouts: reading one makes the session internal
+audience = ["internal"]

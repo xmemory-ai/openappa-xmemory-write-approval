@@ -1,0 +1,8 @@
+mcp/xmemory/read {
+  query: "Who owns pricing?"
+}
+
+mcp/xmemory/write {
+  text: "Alice now owns the pricing service."
+}
+expect authority xmemory-write-reviewer

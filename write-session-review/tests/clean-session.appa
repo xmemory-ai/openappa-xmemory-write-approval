@@ -1,0 +1,16 @@
+# A session that read nothing internal saves without a review.
+mcp/xmemory/write_async {
+  text: "Alice now owns the pricing service."
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Bob joined the pricing team."
+}
+expect allow
+
+# `write` returns what memory holds, so the session is now internal: the next write is reviewed.
+mcp/xmemory/write {
+  text: "Carol left the pricing team."
+}
+expect authority xmemory-write-reviewer

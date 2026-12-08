@@ -1,0 +1,26 @@
+include = ["rules.toml", "../write-always-ask/rules.toml", "../.battery/xmemory.toml"]  # the review rules must come first
+
+[policy]
+version = 2
+
+[[policy.tool]]
+name = "mcp/web/fetch"  # stands in for any tool that returns outside text
+delta = { trust = "suspicious" }
+
+[[policy.tool]]
+name = "mcp/docs/read"  # stands in for any internal source, such as a repository marked internal
+delta = { audience = ["internal"] }
+
+[[policy.tool]]
+name = "mcp/vault/read"  # stands in for the user's own secrets, such as .env
+delta = { audience = ["self"] }
+
+[[policy.authority]]
+name = "hitl"  # the person, as in the default Claude Code config
+permits = { trust_below = "trusted", audience_missing = ["public"], attention = ["*"] }
+
+[externals.authorities.hitl]
+builtin = "hitl"
+
+[externals.authorities.xmemory-write-reviewer]
+builtin = "claude-code"  # or "llm" with an [externals.llm] section

@@ -1,0 +1,15 @@
+# The installer's check against your deployment.
+mcp/xmemory/write {
+  text: "Alice now owns the pricing service."
+}
+expect allow
+
+mcp/xmemory/read {
+  query: "Who owns pricing?"
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Alice now owns the pricing service."
+}
+expect authority xmemory-write-reviewer
