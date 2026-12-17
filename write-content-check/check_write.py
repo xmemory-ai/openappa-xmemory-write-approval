@@ -7,6 +7,7 @@ cleared field, or an unknown call shape -> ask. Anything else -> save.
 import json
 import re
 import sys
+from functools import partial
 
 SECRET = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_\w{20,}|\bxmem_\w{8,}"
@@ -50,9 +51,13 @@ PERSONAL = re.compile(  # the lookbehind keeps a long word from being scanned fr
     re.IGNORECASE,
 )
 REMOVAL = re.compile(r"\b(?:delet|remov|eras|forget|wip)\w*", re.IGNORECASE)
+# A word is looked for in the text as it stands and again with ids and dashed dates, with a time or not, set aside, so a
+# word joined to a date is read too (2026-12-01secret mentions a secret).
+WORDS_ASIDE = re.compile(IDS.pattern + r"|\b\d{4}-\d\d-\d\d(?:[T ][\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?", re.IGNORECASE)
 NOT_CONTENT = {"session_id", "scope_mode"}
-# The locale and time zone the text is read in carry no content when shaped as one: a language and region tag (en-GB)
-# and an IANA zone (Europe/London) or UTC. Any other value is read as content, and asks as an unknown call shape.
+# The locale and time zone the text is read in are known arguments when shaped as one: a language and region tag
+# (en-GB) and an IANA zone (Europe/London) or UTC. Any other value asks as an unknown call shape. Either way the value
+# is read as content like every other, so a zone's shape carries no word past the checks (Europe/password asks).
 READ_IN = {
     "locale": re.compile(r"[A-Za-z]{2,3}-(?:[A-Za-z]{2}|\d{3})", re.ASCII),
     "timezone": re.compile(
@@ -95,11 +100,16 @@ def personal(text):
     """An email address or a sensitive word in the text, or, once ids and ISO dates standing apart are set aside, a
     phone number: a run of digits and grouping that no one date, IPv4 address or decimal fills alone (+44 20 7946.0958
     is a phone number)."""
-    if PERSONAL.search(text):
+    if has_word(PERSONAL, text):
         return True
     text = ISO_DATES.sub(lambda found: found.group() if found.group("joined") else "", IDS.sub("\n", text))
     ends = {shape.start(): shape.end() for shape in NOT_PHONE.finditer(text)}
     return any(ends.get(phone.start(), -1) < phone.end() for phone in PHONE.finditer(text))
+
+
+def has_word(pattern, text):
+    """True when the pattern finds a word in the text, or in it with ids and dashed dates set aside."""
+    return pattern.search(text) is not None or pattern.search(WORDS_ASIDE.sub("", text)) is not None
 
 
 def read_in(key, value):
@@ -110,17 +120,21 @@ def read_in(key, value):
 
 def decide(arguments):
     given = {key: item for key, item in arguments.items() if key not in NOT_CONTENT}
-    # A secret is looked for in every value, a locale or time zone shaped as one too: a key can take a zone's shape.
-    if any(SECRET.search(text) for text in strings(given)):
+    # Every value is read as content, a locale or time zone shaped as one too: a key or a word can take a zone's shape.
+    texts = list(strings(given))
+    if any(SECRET.search(text) for text in texts):
         return ["blocked"], "secret"
-    content = {key: item for key, item in given.items() if not read_in(key, item)}
-    texts = list(strings(content))
-    if set(arguments) - KNOWN_ARGUMENTS or READ_IN.keys() & content.keys():
+    if set(arguments) - KNOWN_ARGUMENTS or any(not read_in(key, given[key]) for key in READ_IN.keys() & given.keys()):
         return ["xmemory-write-approval"], "unknown call shape"
-    for check, reason in ((MENTION.search, "mentions a secret"), (personal, "personal data"), (REMOVAL.search, "removal")):
+    checks = (
+        (partial(has_word, MENTION), "mentions a secret"),
+        (personal, "personal data"),
+        (partial(has_word, REMOVAL), "removal"),
+    )
+    for check, reason in checks:
         if any(check(text) for text in texts):
             return ["xmemory-write-approval"], reason
-    if clears_field(content.get("structured_mutations")):
+    if clears_field(given.get("structured_mutations")):
         return ["xmemory-write-approval"], "clears a field"
     return [], "ordinary"
 

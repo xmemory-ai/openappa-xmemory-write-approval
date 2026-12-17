@@ -90,6 +90,25 @@ mcp/xmemory/write_async {
 }
 expect deny
 
+# A time zone shaped as one is still read as content: a mention, a phone number or a removal in it asks.
+mcp/xmemory/write {
+  text: "Alice is now a project manager."
+  timezone: "Europe/password"
+}
+expect authority memory-approver
+
+mcp/xmemory/write_async {
+  text: "Alice is now a project manager."
+  timezone: "Europe/447911123456"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Alice is now a project manager."
+  timezone: "Etc/delete_all"
+}
+expect authority memory-approver
+
 # A phone number asks in every grouping the write API reads one in, beside a locale or a time zone too.
 mcp/xmemory/write {
   text: "Dana's mobile is 030 1234 5678."
@@ -240,6 +259,22 @@ mcp/xmemory/write {
 }
 expect authority memory-approver
 
+# A word joined to a date is still read: a mention, a personal word or a removal there asks.
+mcp/xmemory/write {
+  text: "Due 2026-12-01secret."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Paid 2026-12-01salary."
+}
+expect authority memory-approver
+
+mcp/xmemory/write_async {
+  text: "Planned 2026-12-01wipe of the archive."
+}
+expect authority memory-approver
+
 # An email address is read whole, an IPv4 address as its domain too.
 mcp/xmemory/write {
   text: "Write to alice@10.0.0.1 for access."
@@ -280,6 +315,22 @@ mcp/xmemory/write {
   text: "The ratio is 3.14159265, and the build server is 192.168.100.200."
 }
 expect allow
+
+# A + right before one of them makes it a phone number.
+mcp/xmemory/write {
+  text: "Call +18.09.2026."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call +212.5550199."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call +192.168.100.200."
+}
+expect authority memory-approver
 
 # An argument the script does not know asks.
 mcp/xmemory/write {
@@ -352,6 +403,11 @@ expect allow
 
 mcp/xmemory/write {
   text: "Ticket 555 12345678-abcd-4bcd-abcd-abcdefabcdef 1234567 closed."
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Seen 2026-12-01 09:00:12345678-1234-1234-1234-123456789012."
 }
 expect allow
 
