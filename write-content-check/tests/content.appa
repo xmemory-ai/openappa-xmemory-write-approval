@@ -115,8 +115,9 @@ mcp/xmemory/write_async {
 }
 expect authority memory-approver
 
-# A date, an IPv4 address or a decimal joined to a phone number's other groups, by any run of grouping, is part of it,
-# and a dashed date, a number with a leading zero or ten digits in a row read as a phone number, as before.
+# A date, an IPv4 address or a decimal joined to a phone number's other groups, by any run of grouping, is part of it.
+# A dashed date or ten digits in a row read as a phone number, as before, and now so does a number with a leading zero,
+# such as 030.12345678 or 02.123.45.67.
 mcp/xmemory/write {
   text: "Dana: +1 (212) 555.0199"
 }
@@ -342,6 +343,22 @@ mcp/xmemory/write {
   structured_mutations: [{"relation_mutation": {"relation_type": "works_on", "create": {"endpoints": [{"object_name": "person", "key": {"name": "Alice"}}, {"object_name": "project", "key": {"name": "Q3"}}]}}}]
 }
 expect allow
+
+# An id is set aside wherever it stands, and the digits on its two sides stay apart; a phone number beside it asks.
+mcp/xmemory/write {
+  text: "Build 2 12345678-abcd-4bcd-abcd-abcdefabcdef deployed."
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Ticket 555 12345678-abcd-4bcd-abcd-abcdefabcdef 1234567 closed."
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Build 12345678-abcd-4bcd-abcd-abcdefabcdef: call +44 20 7946 0958."
+}
+expect authority memory-approver
 
 # Clearing a field asks.
 mcp/xmemory/write {

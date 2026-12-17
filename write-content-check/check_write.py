@@ -18,15 +18,16 @@ MENTION = re.compile(r"\b(?:password|passwd|api[ _-]?key|secret|credential)s?\b"
 # dashes. The check also takes other Unicode spaces, such as narrow no-break ones.
 GROUPING = r" ()./  -   　-"
 PHONE = re.compile(r"\+?\d[\d" + GROUPING + r"]{8,}\d")
-# Ids and ISO dates, a real date with a time of day or not (2026-12-01, 2026-12-01T14:30, 2026-12-01 9:00:05+01:00),
-# set aside before a phone number is looked for, but only where they stand apart: a digit group joined to one by any
-# run of grouping, before or after it, or a + right before it, makes it part of a phone number (0211-12-34 56,
-# +2026-12-01).
-IDS = re.compile(
+# Ids are set aside before a phone number is looked for, wherever they stand, and leave a break behind so the digits on
+# their two sides stay apart (2 <id> 34567890 holds no phone number).
+IDS = re.compile(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", re.IGNORECASE)
+# ISO dates, a real date with a time of day or not (2026-12-01, 2026-12-01T14:30, 2026-12-01 9:00:05+01:00), are set
+# aside too, but only where they stand apart: a digit group joined to one by any run of grouping, before or after it,
+# or a + right before it, makes it part of a phone number (0211-12-34 56, +2026-12-01).
+ISO_DATES = re.compile(
     r"(?P<joined>\+|\d[" + GROUPING + r"]*)?"
-    r"(?:\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b"
-    r"|\b(?:19|20)\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])"
-    r"(?:[T ]\d\d?:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?)?)"
+    r"\b(?:19|20)\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])"
+    r"(?:[T ]\d\d?:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?)?"
     r"(?![" + GROUPING + r"]*\d)",
     re.IGNORECASE,
 )
@@ -96,7 +97,7 @@ def personal(text):
     is a phone number)."""
     if PERSONAL.search(text):
         return True
-    text = IDS.sub(lambda found: found.group() if found.group("joined") else "", text)
+    text = ISO_DATES.sub(lambda found: found.group() if found.group("joined") else "", IDS.sub("\n", text))
     ends = {shape.start(): shape.end() for shape in NOT_PHONE.finditer(text)}
     return any(ends.get(phone.start(), -1) < phone.end() for phone in PHONE.finditer(text))
 
