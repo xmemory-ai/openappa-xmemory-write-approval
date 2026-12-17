@@ -71,6 +71,25 @@ mcp/xmemory/write {
 }
 expect authority memory-approver
 
+# A key shaped as a time zone is still blocked.
+mcp/xmemory/write {
+  text: "Alice is now a project manager."
+  timezone: "Europe/xmem_0123456789abcdef"
+}
+expect deny
+
+mcp/xmemory/write {
+  text: "Alice is now a project manager."
+  timezone: "Europe/AKIAABCDEFGHIJKLMNOP"
+}
+expect deny
+
+mcp/xmemory/write_async {
+  text: "Alice is now a project manager."
+  timezone: "Asia/ghp_abcdefghijklmnopqrstuvwxyz"
+}
+expect deny
+
 # A phone number asks in every grouping the write API reads one in, beside a locale or a time zone too.
 mcp/xmemory/write {
   text: "Dana's mobile is 030 1234 5678."
@@ -85,7 +104,13 @@ mcp/xmemory/write {
 expect authority memory-approver
 
 mcp/xmemory/write_async {
-  text: "Dana's office line is 030/1234 5678, or +49 30 1234 5678."
+  text: "Dana's office line is 030/1234/5678."
+  timezone: "Europe/Berlin"
+}
+expect authority memory-approver
+
+mcp/xmemory/write_async {
+  text: "Dana's mobile abroad is +49 30 1234 5678."
   timezone: "Europe/Berlin"
 }
 expect authority memory-approver
@@ -94,6 +119,17 @@ expect authority memory-approver
 mcp/xmemory/write {
   text: "The launch moved from 18.09.2026 to 03/10/2026, and its budget is 12500000.50."
   locale: "de-DE"
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "The review is on 2026.12.01."
+  locale: "ja-JP"
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "The ratio is 3.14159265, and the build server is 192.168.100.200."
 }
 expect allow
 
