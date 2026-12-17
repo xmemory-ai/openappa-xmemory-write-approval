@@ -39,9 +39,43 @@ mcp/xmemory/write {
 }
 expect allow
 
+# A phone number asks in every grouping the write API reads one in, beside a locale or a time zone too.
+mcp/xmemory/write {
+  text: "Dana's mobile is 030 1234 5678."
+  locale: "de-DE"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Person", "update": {"key": {"name": "Dana"}, "values": {"mobile": "030.1234.5678"}}}}]
+  locale: "de-DE"
+}
+expect authority memory-approver
+
+mcp/xmemory/write_async {
+  text: "Dana's office line is 030/1234 5678, or +49 30 1234 5678."
+  timezone: "Europe/Berlin"
+}
+expect authority memory-approver
+
+# Dates written with dots or slashes, and decimal amounts, are not phone numbers.
+mcp/xmemory/write {
+  text: "The launch moved from 18.09.2026 to 03/10/2026, and its budget is 12500000.50."
+  locale: "de-DE"
+}
+expect allow
+
 # An argument the script does not know asks.
 mcp/xmemory/write {
   text: "Carol joined."
+  new_option: "x"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Carol joined."
+  locale: "en-GB"
+  timezone: "Europe/London"
   new_option: "x"
 }
 expect authority memory-approver
