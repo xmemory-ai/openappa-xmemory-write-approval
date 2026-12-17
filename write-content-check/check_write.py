@@ -14,12 +14,17 @@ SECRET = re.compile(
     re.IGNORECASE,
 )
 MENTION = re.compile(r"\b(?:password|passwd|api[ _-]?key|secret|credential)s?\b", re.IGNORECASE)
-NOT_PHONE = re.compile(  # ids and dates
-    r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b\d{4}-\d\d-\d\d(?:[T ][\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?",
+NOT_PHONE = re.compile(  # ids, dates (2026-12-01, 18.09.2026, 03/10/2026, 2026.12.01) and amounts (12500000.50)
+    r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b\d{4}-\d\d-\d\d(?:[T ][\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?"
+    r"|(?<![\d./-])(?:0?[1-9]|[12]\d|3[01])([./-])(?:0?[1-9]|[12]\d|3[01])\1(?:19|20)\d\d(?!\d|[./-]\d)"
+    r"|(?<![\d./-])(?:19|20)\d\d([./])(?:0?[1-9]|1[0-2])\2(?:0?[1-9]|[12]\d|3[01])(?!\d|[./-]\d)"
+    r"|(?<!\d)(?<!\d\.)\d+\.\d{1,3}(?!\.?\d)",
     re.IGNORECASE,
 )
 PERSONAL = re.compile(
-    r"(?<![\w.+-])[\w.+-]+@[\w-]+\.\w+|\+?\d[\d ()-]{8,}\d"  # the lookbehind keeps a long word from being scanned from every position
+    # A phone number grouped as the write API reads one: by spaces (no-break and other Unicode spaces too), brackets,
+    # dots, slashes or dashes. The lookbehind keeps a long word from being scanned from every position.
+    r"(?<![\w.+-])[\w.+-]+@[\w-]+\.\w+|\+?\d[\d ()./  -   　-]{8,}\d"
     r"|\b(?:salary|salaries|home address|date of birth|diagnos\w+|sick leave|passport)\b",
     re.IGNORECASE,
 )
