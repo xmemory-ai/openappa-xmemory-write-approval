@@ -115,6 +115,54 @@ mcp/xmemory/write_async {
 }
 expect authority memory-approver
 
+# A date, an IPv4 address or a decimal joined to a phone number's other groups is part of it, and a dashed date or a
+# number with a leading zero reads as a phone number, as before.
+mcp/xmemory/write {
+  text: "Dana: +1 (212) 555.0199"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "The London office is +44 20 7946.0958."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "The Berlin office is 0049 30 123.45678."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Person", "update": {"key": {"name": "Dana"}, "values": {"phone": "+49 30 1234.5678"}}}}]
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Dana's mobile is 212.555 0199."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Dana's number is 030.12345678."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call +31 6 12-10-2030."
+}
+expect authority memory-approver
+
+mcp/xmemory/write_async {
+  text: "Call 12-11-2034."
+}
+expect authority memory-approver
+
+# An email address is read whole, an IPv4 address as its domain too.
+mcp/xmemory/write {
+  text: "Write to alice@10.0.0.1 for access."
+}
+expect authority memory-approver
+
 # Dates written with dots or slashes, and decimal amounts, are not phone numbers.
 mcp/xmemory/write {
   text: "The launch moved from 18.09.2026 to 03/10/2026, and its budget is 12500000.50."

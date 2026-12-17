@@ -14,19 +14,28 @@ SECRET = re.compile(
     re.IGNORECASE,
 )
 MENTION = re.compile(r"\b(?:password|passwd|api[ _-]?key|secret|credential)s?\b", re.IGNORECASE)
-NOT_PHONE = re.compile(  # ids, dates (2026-12-01, 18.09.2026, 03/10/2026, 2026.12.01), IPv4 addresses and decimals
+# What a phone number is grouped by, as the write API reads one: spaces (no-break ones too), brackets, dots, slashes and
+# dashes. The check also takes other Unicode spaces, such as narrow no-break ones.
+GROUPING = r" ()./  -   　-"
+PHONE = re.compile(r"\+?\d[\d" + GROUPING + r"]{8,}\d")
+# A date, IPv4 address or decimal is set aside only when it stands alone: one joined to a digit or a bracket by a
+# grouping character is part of a phone number (+1 (212) 555.0199, +49 30 1234.5678).
+JOINED_BEFORE = r"(?<![\d)][" + GROUPING + r"])"
+JOINED_AFTER = r"(?![" + GROUPING + r"][\d(])"
+NOT_PHONE = re.compile(
+    # Ids and ISO dates (2026-12-01); then, standing alone, dates written with dots or slashes (18.09.2026, 03/10/2026,
+    # 2026.12.01; dashes were a phone's grouping before, so 12-11-2034 still asks), IPv4 addresses (192.168.100.200) and
+    # decimals (12500000.50; a leading zero, as in 030.12345678, is a phone's).
     r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b\d{4}-\d\d-\d\d(?:[T ][\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?"
-    r"|(?<![\d./-])(?:0?[1-9]|[12]\d|3[01])([./-])(?:0?[1-9]|[12]\d|3[01])\1(?:19|20)\d\d(?!\d|[./-]\d)"
-    r"|(?<![\d./-])(?:19|20)\d\d([./])(?:0?[1-9]|1[0-2])\2(?:0?[1-9]|[12]\d|3[01])(?!\d|[./-]\d)"
-    r"|(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\.?\d)"
-    r"|(?<!\d)(?<!\d\.)\d+\.\d+(?!\.?\d)",
+    r"|(?<![\d./-])" + JOINED_BEFORE + r"(?:0?[1-9]|[12]\d|3[01])([./])(?:0?[1-9]|[12]\d|3[01])\1(?:19|20)\d\d"
+    r"(?!\d|[./-]\d)" + JOINED_AFTER + r"|(?<![\d./-])" + JOINED_BEFORE + r"(?:19|20)\d\d([./])(?:0?[1-9]|1[0-2])\2"
+    r"(?:0?[1-9]|[12]\d|3[01])(?!\d|[./-]\d)" + JOINED_AFTER + r"|(?<![\d.])" + JOINED_BEFORE
+    + r"(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\.?\d)" + JOINED_AFTER
+    + r"|(?<!\d)(?<!\d\.)" + JOINED_BEFORE + r"(?:0|[1-9]\d*)\.\d+(?!\.?\d)" + JOINED_AFTER,
     re.IGNORECASE,
 )
-PERSONAL = re.compile(
-    # A phone number grouped as the write API reads one, by spaces (no-break ones too), brackets, dots, slashes or
-    # dashes; the check also takes other Unicode spaces, such as narrow no-break ones. The lookbehind keeps a long word
-    # from being scanned from every position.
-    r"(?<![\w.+-])[\w.+-]+@[\w-]+\.\w+|\+?\d[\d ()./  -   　-]{8,}\d"
+PERSONAL = re.compile(  # the lookbehind keeps a long word from being scanned from every position
+    r"(?<![\w.+-])[\w.+-]+@[\w-]+\.\w+"
     r"|\b(?:salary|salaries|home address|date of birth|diagnos\w+|sick leave|passport)\b",
     re.IGNORECASE,
 )
@@ -72,6 +81,11 @@ def clears_field(value):
     return isinstance(value, list) and any(clears_field(item) for item in value)
 
 
+def personal(text):
+    """An email address or a sensitive word in the text, or a phone number once ids, dates and numbers are set aside."""
+    return PERSONAL.search(text) is not None or PHONE.search(NOT_PHONE.sub("", text)) is not None
+
+
 def read_in(key, value):
     """True for a locale or time zone argument shaped as one."""
     shape = READ_IN.get(key)
@@ -87,8 +101,8 @@ def decide(arguments):
     texts = list(strings(content))
     if set(arguments) - KNOWN_ARGUMENTS or READ_IN.keys() & content.keys():
         return ["xmemory-write-approval"], "unknown call shape"
-    for pattern, reason in ((MENTION, "mentions a secret"), (PERSONAL, "personal data"), (REMOVAL, "removal")):
-        if any(pattern.search(NOT_PHONE.sub("", text)) for text in texts):
+    for check, reason in ((MENTION.search, "mentions a secret"), (personal, "personal data"), (REMOVAL.search, "removal")):
+        if any(check(text) for text in texts):
             return ["xmemory-write-approval"], reason
     if clears_field(content.get("structured_mutations")):
         return ["xmemory-write-approval"], "clears a field"
