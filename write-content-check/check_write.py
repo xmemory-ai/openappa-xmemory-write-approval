@@ -24,7 +24,8 @@ PERSONAL = re.compile(
     re.IGNORECASE,
 )
 REMOVAL = re.compile(r"\b(?:delet|remov|eras|forget|wip)\w*", re.IGNORECASE)
-KNOWN_ARGUMENTS = {"text", "structured_mutations", "session_id", "scope", "scope_mode"}
+NOT_CONTENT = {"session_id", "scope_mode", "locale", "timezone"}  # the locale and time zone the text is read in
+KNOWN_ARGUMENTS = {"text", "structured_mutations", "scope"} | NOT_CONTENT
 
 
 def words(key):
@@ -55,7 +56,7 @@ def clears_field(value):
 
 
 def decide(arguments):
-    content = {key: arguments[key] for key in arguments if key not in ("session_id", "scope_mode")}
+    content = {key: arguments[key] for key in arguments if key not in NOT_CONTENT}
     texts = list(strings(content))
     if any(SECRET.search(text) for text in texts):
         return ["blocked"], "secret"

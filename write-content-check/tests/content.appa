@@ -31,6 +31,14 @@ mcp/xmemory/write {
 }
 expect authority memory-approver
 
+# The locale and time zone a write is read in are ordinary.
+mcp/xmemory/write {
+  text: "Alice is now a project manager."
+  locale: "en-GB"
+  timezone: "Europe/London"
+}
+expect allow
+
 # An argument the script does not know asks.
 mcp/xmemory/write {
   text: "Carol joined."
