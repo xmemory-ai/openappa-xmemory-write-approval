@@ -115,8 +115,8 @@ mcp/xmemory/write_async {
 }
 expect authority memory-approver
 
-# A date, an IPv4 address or a decimal joined to a phone number's other groups is part of it, and a dashed date or a
-# number with a leading zero reads as a phone number, as before.
+# A date, an IPv4 address or a decimal joined to a phone number's other groups, by any run of grouping, is part of it,
+# and a dashed date, a number with a leading zero or ten digits in a row read as a phone number, as before.
 mcp/xmemory/write {
   text: "Dana: +1 (212) 555.0199"
 }
@@ -124,6 +124,31 @@ expect authority memory-approver
 
 mcp/xmemory/write {
   text: "The London office is +44 20 7946.0958."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "The London office is +44 20  7946.0958."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Dana: +1 (212) - 555.0199"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Dana: +1 212 (555.0199)"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Dana's mobile abroad is +49 30 / 1234.5678."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "The order total is 12345678901.50."
 }
 expect authority memory-approver
 
@@ -163,7 +188,19 @@ mcp/xmemory/write {
 }
 expect authority memory-approver
 
-# Dates written with dots or slashes, and decimal amounts, are not phone numbers.
+# Dates written with dots or slashes, with a time or not, IPv4 addresses and blocks, and decimal amounts are not phone
+# numbers, with a bracket after them too.
+mcp/xmemory/write {
+  text: "The meeting is on 18.09.2026 14:30, and the deadline is 18.09.2026 (Friday)."
+  locale: "de-DE"
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "The router is 192.168.100.200 (office), in 10.0.0.0/16."
+}
+expect allow
+
 mcp/xmemory/write {
   text: "The launch moved from 18.09.2026 to 03/10/2026, and its budget is 12500000.50."
   locale: "de-DE"

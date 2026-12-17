@@ -18,21 +18,21 @@ MENTION = re.compile(r"\b(?:password|passwd|api[ _-]?key|secret|credential)s?\b"
 # dashes. The check also takes other Unicode spaces, such as narrow no-break ones.
 GROUPING = r" ()./  -   　-"
 PHONE = re.compile(r"\+?\d[\d" + GROUPING + r"]{8,}\d")
-# A date, IPv4 address or decimal is set aside only when it stands alone: one joined to a digit or a bracket by a
-# grouping character is part of a phone number (+1 (212) 555.0199, +49 30 1234.5678).
-JOINED_BEFORE = r"(?<![\d)][" + GROUPING + r"])"
-JOINED_AFTER = r"(?![" + GROUPING + r"][\d(])"
-NOT_PHONE = re.compile(
-    # Ids and ISO dates (2026-12-01); then, standing alone, dates written with dots or slashes (18.09.2026, 03/10/2026,
-    # 2026.12.01; dashes were a phone's grouping before, so 12-11-2034 still asks), IPv4 addresses (192.168.100.200) and
-    # decimals (12500000.50; a leading zero, as in 030.12345678, is a phone's).
-    r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b\d{4}-\d\d-\d\d(?:[T ][\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?"
-    r"|(?<![\d./-])" + JOINED_BEFORE + r"(?:0?[1-9]|[12]\d|3[01])([./])(?:0?[1-9]|[12]\d|3[01])\1(?:19|20)\d\d"
-    r"(?!\d|[./-]\d)" + JOINED_AFTER + r"|(?<![\d./-])" + JOINED_BEFORE + r"(?:19|20)\d\d([./])(?:0?[1-9]|1[0-2])\2"
-    r"(?:0?[1-9]|[12]\d|3[01])(?!\d|[./-]\d)" + JOINED_AFTER + r"|(?<![\d.])" + JOINED_BEFORE
-    + r"(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\.?\d)" + JOINED_AFTER
-    + r"|(?<!\d)(?<!\d\.)" + JOINED_BEFORE + r"(?:0|[1-9]\d*)\.\d+(?!\.?\d)" + JOINED_AFTER,
+IDS = re.compile(  # ids and ISO dates (2026-12-01), set aside before a phone number is looked for
+    r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b\d{4}-\d\d-\d\d(?:[T ][\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?",
     re.IGNORECASE,
+)
+# What is not a phone number when it alone fills the run of digits and grouping: a date written with dots or slashes,
+# with a time or not (18.09.2026, 03/10/2026 9:00, 2026.12.01; dashes were a phone's grouping before, so 12-11-2034
+# still asks), an IPv4 address or block (192.168.100.200, 10.0.0.0/16) or a decimal (12500000.50; a leading zero, as in
+# 030.12345678, is a phone's). None holds ten digits in a row, which ask on their own.
+DAY = r"(?:0?[1-9]|[12]\d|3[01])"
+OCTET = r"(?:25[0-5]|2[0-4]\d|1?\d?\d)"
+NOT_PHONE = re.compile(
+    r"(?:" + DAY + r"([./])" + DAY + r"\1(?:19|20)\d\d|(?:19|20)\d\d([./])(?:0?[1-9]|1[0-2])\2" + DAY + r")"
+    r"(?: \d\d?:\d\d(?::\d\d)?)?"
+    r"|" + OCTET + r"(?:\." + OCTET + r"){3}(?:/(?:3[0-2]|[12]?\d))?"
+    r"|(?:0|[1-9]\d{0,8})\.\d{1,9}"
 )
 PERSONAL = re.compile(  # the lookbehind keeps a long word from being scanned from every position
     r"(?<![\w.+-])[\w.+-]+@[\w-]+\.\w+"
@@ -82,8 +82,13 @@ def clears_field(value):
 
 
 def personal(text):
-    """An email address or a sensitive word in the text, or a phone number once ids, dates and numbers are set aside."""
-    return PERSONAL.search(text) is not None or PHONE.search(NOT_PHONE.sub("", text)) is not None
+    """An email address or a sensitive word in the text, or, once ids and ISO dates are set aside, a phone number: a run
+    of digits and grouping that no one date, IPv4 address or decimal fills alone (+44 20 7946.0958 is a phone number)."""
+    if PERSONAL.search(text):
+        return True
+    text = IDS.sub("", text)
+    ends = {shape.start(): shape.end() for shape in NOT_PHONE.finditer(text)}
+    return any(ends.get(phone.start(), -1) < phone.end() for phone in PHONE.finditer(text))
 
 
 def read_in(key, value):
