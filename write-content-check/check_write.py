@@ -29,8 +29,18 @@ PERSONAL = re.compile(
     re.IGNORECASE,
 )
 REMOVAL = re.compile(r"\b(?:delet|remov|eras|forget|wip)\w*", re.IGNORECASE)
-NOT_CONTENT = {"session_id", "scope_mode", "locale", "timezone"}  # the locale and time zone the text is read in
-KNOWN_ARGUMENTS = {"text", "structured_mutations", "scope"} | NOT_CONTENT
+NOT_CONTENT = {"session_id", "scope_mode"}
+# The locale and time zone the text is read in carry no content when shaped as one: a language and region tag (en-GB)
+# and an IANA zone (Europe/London) or UTC. Any other value is read as content, and asks as an unknown call shape.
+READ_IN = {
+    "locale": re.compile(r"[A-Za-z]{2,3}-(?:[A-Za-z]{2}|\d{3})", re.ASCII),
+    "timezone": re.compile(
+        r"UTC|(?:Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)"
+        r"(?:/[\w+-]{1,30}){1,2}",
+        re.ASCII,
+    ),
+}
+KNOWN_ARGUMENTS = {"text", "structured_mutations", "scope"} | NOT_CONTENT | set(READ_IN)
 
 
 def words(key):
@@ -60,12 +70,18 @@ def clears_field(value):
     return isinstance(value, list) and any(clears_field(item) for item in value)
 
 
+def read_in(key, value):
+    """True for a locale or time zone argument shaped as one."""
+    shape = READ_IN.get(key)
+    return shape is not None and isinstance(value, str) and shape.fullmatch(value) is not None
+
+
 def decide(arguments):
-    content = {key: arguments[key] for key in arguments if key not in NOT_CONTENT}
+    content = {key: item for key, item in arguments.items() if key not in NOT_CONTENT and not read_in(key, item)}
     texts = list(strings(content))
     if any(SECRET.search(text) for text in texts):
         return ["blocked"], "secret"
-    if set(arguments) - KNOWN_ARGUMENTS:
+    if set(arguments) - KNOWN_ARGUMENTS or READ_IN.keys() & content.keys():
         return ["xmemory-write-approval"], "unknown call shape"
     for pattern, reason in ((MENTION, "mentions a secret"), (PERSONAL, "personal data"), (REMOVAL, "removal")):
         if any(pattern.search(NOT_PHONE.sub("", text)) for text in texts):
