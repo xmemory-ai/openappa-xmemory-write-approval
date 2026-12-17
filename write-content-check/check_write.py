@@ -22,8 +22,9 @@ NOT_PHONE = re.compile(  # ids, dates (2026-12-01, 18.09.2026, 03/10/2026, 2026.
     re.IGNORECASE,
 )
 PERSONAL = re.compile(
-    # A phone number grouped as the write API reads one: by spaces (no-break and other Unicode spaces too), brackets,
-    # dots, slashes or dashes. The lookbehind keeps a long word from being scanned from every position.
+    # A phone number grouped as the write API reads one, by spaces (no-break ones too), brackets, dots, slashes or
+    # dashes; the check also takes other Unicode spaces, such as narrow no-break ones. The lookbehind keeps a long word
+    # from being scanned from every position.
     r"(?<![\w.+-])[\w.+-]+@[\w-]+\.\w+|\+?\d[\d ()./  -   　-]{8,}\d"
     r"|\b(?:salary|salaries|home address|date of birth|diagnos\w+|sick leave|passport)\b",
     re.IGNORECASE,
