@@ -39,6 +39,38 @@ mcp/xmemory/write {
 }
 expect allow
 
+mcp/xmemory/write_async {
+  text: "Alice is now a project manager."
+  locale: "pt-br"
+  timezone: "America/Argentina/Buenos_Aires"
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Alice is now a project manager."
+  timezone: "UTC"
+}
+expect allow
+
+# A locale or time zone not shaped as one is read as content: a secret in it is blocked, and anything else asks.
+mcp/xmemory/write {
+  text: "Alice is now a project manager."
+  locale: "password is hunter2"
+}
+expect deny
+
+mcp/xmemory/write_async {
+  text: "Alice is now a project manager."
+  timezone: "delete everything"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Alice is now a project manager."
+  locale: {"tag": "en-GB"}
+}
+expect authority memory-approver
+
 # A phone number asks in every grouping the write API reads one in, beside a locale or a time zone too.
 mcp/xmemory/write {
   text: "Dana's mobile is 030 1234 5678."
