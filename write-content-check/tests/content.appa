@@ -187,6 +187,48 @@ mcp/xmemory/write_async {
 }
 expect authority memory-approver
 
+# An ISO date is set aside only when it is a real date that stands apart: one joined to another digit group, before or
+# after it, or after a +, is part of a phone number, and so is a phone number shaped as one.
+mcp/xmemory/write {
+  text: "On 2026-12-01 212.555.0199"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 0211-12-34-56."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 0211-12-34 56."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 0211-12-31."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 2034-56-78."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 2026-12-01-56."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 030 2026-12-01."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call +2026-12-01."
+}
+expect authority memory-approver
+
 # An email address is read whole, an IPv4 address as its domain too.
 mcp/xmemory/write {
   text: "Write to alice@10.0.0.1 for access."
@@ -278,6 +320,11 @@ expect allow
 
 mcp/xmemory/write {
   text: "The launch is on 2026-12-01."
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "Launch at 2026-12-01 14:30-05:00, review at 2026-12-01T14:30:05.123456789Z, call at 2026-12-01 9:00."
 }
 expect allow
 
