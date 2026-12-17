@@ -220,6 +220,16 @@ mcp/xmemory/write {
 expect authority memory-approver
 
 mcp/xmemory/write {
+  text: "Call 2034-13-01."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 2026-12-32."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
   text: "Call 030 2026-12-01."
 }
 expect authority memory-approver
