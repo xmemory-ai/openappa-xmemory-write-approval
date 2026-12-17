@@ -173,6 +173,11 @@ mcp/xmemory/write {
 expect authority memory-approver
 
 mcp/xmemory/write {
+  text: "Call 02.123.45.67."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
   text: "Call +31 6 12-10-2030."
 }
 expect authority memory-approver
@@ -185,6 +190,11 @@ expect authority memory-approver
 # An email address is read whole, an IPv4 address as its domain too.
 mcp/xmemory/write {
   text: "Write to alice@10.0.0.1 for access."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Write to ops@2026-12-01.example for access."
 }
 expect authority memory-approver
 

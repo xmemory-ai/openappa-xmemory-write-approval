@@ -24,10 +24,10 @@ IDS = re.compile(  # ids and ISO dates (2026-12-01), set aside before a phone nu
 )
 # What is not a phone number when it alone fills the run of digits and grouping: a date written with dots or slashes,
 # with a time or not (18.09.2026, 03/10/2026 9:00, 2026.12.01; dashes were a phone's grouping before, so 12-11-2034
-# still asks), an IPv4 address or block (192.168.100.200, 10.0.0.0/16) or a decimal (12500000.50; a leading zero, as in
-# 030.12345678, is a phone's). None holds ten digits in a row, which ask on their own.
+# still asks), an IPv4 address or block (192.168.100.200, 10.0.0.0/16) or a decimal (12500000.50). A leading zero, as in
+# 030.12345678 or 02.123.45.67, is a phone's. None holds ten digits in a row, which ask on their own.
 DAY = r"(?:0?[1-9]|[12]\d|3[01])"
-OCTET = r"(?:25[0-5]|2[0-4]\d|1?\d?\d)"
+OCTET = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 NOT_PHONE = re.compile(
     r"(?:" + DAY + r"([./])" + DAY + r"\1(?:19|20)\d\d|(?:19|20)\d\d([./])(?:0?[1-9]|1[0-2])\2" + DAY + r")"
     r"(?: \d\d?:\d\d(?::\d\d)?)?"
