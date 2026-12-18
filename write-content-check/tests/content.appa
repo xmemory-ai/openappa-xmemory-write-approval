@@ -367,6 +367,38 @@ mcp/xmemory/write {
 }
 expect allow
 
+# A date's day, month and year must each be a real one: a year-first date with month 13 or day 32, a day-first one
+# with 32 in either group, and a year outside 1900-2099 make the digits a phone number.
+mcp/xmemory/write {
+  text: "Call 2026.13.01."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 2026/12/32."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 32.01.2026."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 01/32/2026."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 2126.12.01."
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Call 18.09.2126."
+}
+expect authority memory-approver
+
 # A + right before one of them makes it a phone number.
 mcp/xmemory/write {
   text: "Call +18.09.2026."
