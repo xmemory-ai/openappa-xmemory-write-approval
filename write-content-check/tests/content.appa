@@ -147,6 +147,44 @@ mcp/xmemory/write_async {
 }
 expect authority memory-approver
 
+# Beside a locale or a time zone, a number of four digits or more asks, grouped or not and after a + too, as such a call
+# always did; three digits do not. Without either, ten characters are still needed (1234567 beside an id is ordinary).
+mcp/xmemory/write {
+  text: "Dana's mobile is 912345678."
+  locale: "pt-PT"
+}
+expect authority memory-approver
+
+mcp/xmemory/write_async {
+  text: "Dana's mobile is 912345678."
+  timezone: "Europe/Lisbon"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  structured_mutations: [{"object_mutation": {"object_type": "Person", "update": {"key": {"name": "Dana"}, "values": {"phone": "1234 567"}}}}]
+  locale: "is-IS"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Dana's line is 1234."
+  locale: "de-AT"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Dana's number is +500 12345."
+  timezone: "Atlantic/Stanley"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Dana moved to room 214."
+  locale: "en-GB"
+}
+expect allow
+
 # A date, an IPv4 address or a decimal joined to a phone number's other groups, by any run of grouping, is part of it.
 # A dashed date or ten digits in a row read as a phone number, as before, and now so does a number with a leading zero,
 # such as 030.12345678 or 02.123.45.67.
