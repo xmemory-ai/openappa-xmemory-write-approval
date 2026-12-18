@@ -71,6 +71,19 @@ mcp/xmemory/write {
 }
 expect authority memory-approver
 
+# A locale or time zone whose only fault is its shape asks too: nothing in it or the text would.
+mcp/xmemory/write {
+  text: "Alice is now a project manager."
+  timezone: "GMT"
+}
+expect authority memory-approver
+
+mcp/xmemory/write {
+  text: "Alice is now a project manager."
+  locale: "english"
+}
+expect authority memory-approver
+
 # A key shaped as a time zone is still blocked.
 mcp/xmemory/write {
   text: "Alice is now a project manager."
