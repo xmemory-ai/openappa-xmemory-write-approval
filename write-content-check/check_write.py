@@ -43,7 +43,8 @@ ISO_DATES = re.compile(
 # still asks), an IPv4 address or block (192.168.100.200, 10.0.0.0/16) or a decimal (12500000.50). A leading zero, as in
 # 030.12345678 or 02.123.45.67, is a phone's, as is a + right before any of them. None holds ten digits in a row,
 # which ask on their own.
-DAY = r"(?:0?[1-9]|[12]\d|3[01])"
+# Two digits are tried before one, so a day that ends a year-first date is read whole (2026.12.15).
+DAY = r"(?:3[01]|[12]\d|0?[1-9])"
 OCTET = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 NOT_PHONE = re.compile(
     r"(?:" + DAY + r"([./])" + DAY + r"\1(?:19|20)\d\d|(?:19|20)\d\d([./])(?:0?[1-9]|1[0-2])\2" + DAY + r")"

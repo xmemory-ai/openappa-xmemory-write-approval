@@ -362,6 +362,37 @@ mcp/xmemory/write {
 }
 expect allow
 
+# A year-first date's day is read whole, two digits too, with dots or slashes and with a time after it.
+mcp/xmemory/write {
+  text: "The review is on 2026.12.10."
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "The review is on 2026.12.15."
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "The review is on 2026.12.31."
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "The review is on 2026/12/10."
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "The review is on 2026/12/15."
+}
+expect allow
+
+mcp/xmemory/write {
+  text: "The review is on 2026/12/31 9:00."
+}
+expect allow
+
 mcp/xmemory/write {
   text: "The ratio is 3.14159265, and the build server is 192.168.100.200."
 }
