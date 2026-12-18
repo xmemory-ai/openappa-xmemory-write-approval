@@ -19,6 +19,12 @@ MENTION = re.compile(r"\b(?:password|passwd|api[ _-]?key|secret|credential)s?\b"
 # dashes. The check also takes other Unicode spaces, such as narrow no-break ones.
 GROUPING = r" ()./  -   　-"
 PHONE = re.compile(r"\+?\d[\d" + GROUPING + r"]{8,}\d")
+# A locale gives the write API a country to read a national number in, and beside a time zone alone a field's format,
+# the schema's locale or a + can give one; some countries' numbers have as few as four digits, so on a call that names
+# a locale or a time zone, a run of four digits or more, grouped or not, is read as a phone number (912345678 with
+# pt-PT). Such a call asked whatever its content before the check knew these two arguments, so a number in it still
+# asks; a bare year or a postcode in it asks too.
+SHORT_PHONE = re.compile(r"\+?\d(?:[" + GROUPING + r"]*\d){3,}")
 # Ids are set aside before a phone number is looked for, wherever they stand, and leave a break behind so the digits on
 # their two sides stay apart (2 <id> 34567890 holds no phone number).
 IDS = re.compile(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", re.IGNORECASE)
@@ -96,15 +102,15 @@ def clears_field(value):
     return isinstance(value, list) and any(clears_field(item) for item in value)
 
 
-def personal(text):
+def personal(text, phone_shape=PHONE):
     """An email address or a sensitive word in the text, or, once ids and ISO dates standing apart are set aside, a
-    phone number: a run of digits and grouping that no one date, IPv4 address or decimal fills alone (+44 20 7946.0958
-    is a phone number)."""
+    phone number: a run of digits and grouping of the given shape that no one date, IPv4 address or decimal fills
+    alone (+44 20 7946.0958 is a phone number)."""
     if has_word(PERSONAL, text):
         return True
     text = ISO_DATES.sub(lambda found: found.group() if found.group("joined") else "", IDS.sub("\n", text))
     ends = {shape.start(): shape.end() for shape in NOT_PHONE.finditer(text)}
-    return any(ends.get(phone.start(), -1) < phone.end() for phone in PHONE.finditer(text))
+    return any(ends.get(phone.start(), -1) < phone.end() for phone in phone_shape.finditer(text))
 
 
 def has_word(pattern, text):
@@ -126,9 +132,10 @@ def decide(arguments):
         return ["blocked"], "secret"
     if set(arguments) - KNOWN_ARGUMENTS or any(not read_in(key, given[key]) for key in READ_IN.keys() & given.keys()):
         return ["xmemory-write-approval"], "unknown call shape"
+    phone_shape = SHORT_PHONE if READ_IN.keys() & given.keys() else PHONE
     checks = (
         (partial(has_word, MENTION), "mentions a secret"),
-        (personal, "personal data"),
+        (partial(personal, phone_shape=phone_shape), "personal data"),
         (partial(has_word, REMOVAL), "removal"),
     )
     for check, reason in checks:
